@@ -1,0 +1,1 @@
+"""Comptes et droits MaintiDoc."""

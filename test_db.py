@@ -1,18 +1,24 @@
+"""Diagnostic manuel de la base, sans connexion lors de l’import."""
 import os
+from contextlib import closing
+
 import psycopg2
 
-DB_URL = os.environ["DATABASE_URL"]
 
-try:
-    conn = psycopg2.connect(DB_URL)
-    cur = conn.cursor()
-    
-    # Vérifier que l'extension vector est bien active
-    cur.execute("SELECT extname, extversion FROM pg_extension WHERE extname = 'vector';")
-    res = cur.fetchone()
-    print(f"Connexion réussie ! Extension installée : {res[0]} (version {res[1]})")
-    
-    cur.close()
-    conn.close()
-except Exception as e:
-    print("Erreur de connexion :", e)
+def main():
+    url = os.getenv("DATABASE_URL")
+    if not url:
+        raise SystemExit("Définissez DATABASE_URL avant de lancer le diagnostic.")
+    try:
+        with closing(psycopg2.connect(url)) as conn, conn.cursor() as cur:
+            cur.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
+            version = cur.fetchone()
+    except psycopg2.Error:
+        raise SystemExit("Connexion ou requête impossible. Vérifiez DATABASE_URL et PostgreSQL.") from None
+    if not version:
+        raise SystemExit("Extension vector absente. Exécutez sql/schema.sql.")
+    print(f"Connexion réussie. Extension vector installée (version {version[0]}).")
+
+
+if __name__ == "__main__":
+    main()

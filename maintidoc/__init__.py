@@ -1,0 +1,1 @@
+"""MaintiDoc — recherche documentaire multimodale."""
